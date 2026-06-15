@@ -1,0 +1,40 @@
+# Example spec file for QAI test generation
+# Run: pytest --qai-generate examples/example_api_spec.yaml
+
+base_url: https://jsonplaceholder.typicode.com
+
+endpoints:
+  - method: GET
+    path: /posts/{id}
+    description: >
+      Retrieve a single blog post by its integer ID.
+      Returns 200 with post data or 404 if not found.
+    response_schema:
+      type: object
+      properties:
+        userId: { type: integer }
+        id: { type: integer }
+        title: { type: string }
+        body: { type: string }
+      required: [userId, id, title, body]
+
+  - method: POST
+    path: /posts
+    description: Create a new blog post.
+    request_schema:
+      type: object
+      properties:
+        title: { type: string }
+        body: { type: string }
+        userId: { type: integer }
+      required: [title, body, userId]
+    response_schema:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+      required: [id]
+
+  - method: DELETE
+    path: /posts/{id}
+    description: Delete a post by ID. Returns 200 on success.

@@ -1,6 +1,8 @@
-"""Custom exceptions for the QAI Test Framework."""
+"""Exceptions raised by the framework."""
 
 from __future__ import annotations
+
+from typing import Any
 
 
 class QAIFrameworkError(Exception):
@@ -8,28 +10,28 @@ class QAIFrameworkError(Exception):
 
 
 class APIClientError(QAIFrameworkError):
-    """Raised when an API request fails unexpectedly."""
+    """An HTTP request could not be completed."""
 
-    def __init__(self, message: str, status_code: int | None = None) -> None:
+    def __init__(self, message: str, attempts: int = 1) -> None:
         super().__init__(message)
-        self.status_code = status_code
+        self.attempts = attempts
 
 
 class GraphQLClientError(QAIFrameworkError):
-    """Raised when a GraphQL request fails or returns errors."""
+    """A GraphQL request failed at the transport level or returned errors."""
 
-    def __init__(self, message: str, errors: list[dict] | None = None) -> None:
+    def __init__(self, message: str, errors: list[dict[str, Any]] | None = None) -> None:
         super().__init__(message)
         self.errors = errors or []
 
 
-class AIValidatorError(QAIFrameworkError):
-    """Raised when the AI validator cannot complete analysis."""
+class AIProviderError(QAIFrameworkError):
+    """The LLM provider failed or returned an unusable answer."""
 
 
 class ConfigurationError(QAIFrameworkError):
-    """Raised when required configuration is missing or invalid."""
+    """Required configuration is missing or invalid."""
 
 
-class FlakinessAnalysisError(QAIFrameworkError):
-    """Raised when flakiness analysis cannot be performed."""
+class HistoryError(QAIFrameworkError):
+    """The run-history file cannot be read."""

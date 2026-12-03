@@ -24,7 +24,7 @@ htmlcov/
 
 # QAI Framework runtime files
 .qai_run_history.json
-tests/ai_generated/
+generated_tests/
 
 # Environment
 .env

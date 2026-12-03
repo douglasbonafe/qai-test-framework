@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/douglasbonafe/qai-test-framework/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/douglasbonafe/qai-test-framework/actions/workflows/ci.yml)
 
+> **Demo project, demo pipeline.** This repository is a portfolio demo, so its CI is a demo too. To save GitHub Actions minutes it does not run on every push or pull request: it runs on a schedule, on the 1st and 16th of each month (about every 15 days), and on demand from the Actions tab. To use it as a real gate, add `push` and `pull_request` triggers back to the workflow. GitHub pauses scheduled workflows after 60 days without repository activity; re-enable them from the Actions tab.
+
 Tools for API test suites written with pytest:
 
 - **Flakiness analysis.** A pytest plugin records every test outcome (with commit and
@@ -128,7 +130,7 @@ the CLI on the demo history, and the LLM features' parsing and validation.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes and pull requests to `master`: ruff, ruff format,
+`.github/workflows/ci.yml` runs on the 1st and 16th of each month and on demand: ruff, ruff format,
 mypy (strict), then the tests on Python 3.11, 3.12 and 3.13 and the demo report. It installs
 from `uv.lock` without the `anthropic` extra and uses no secrets.
 

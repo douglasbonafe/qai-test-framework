@@ -1,0 +1,42 @@
+# Endpoint spec for `qai generate` (needs QAI_ANTHROPIC_API_KEY).
+# Describes two endpoints of a fictional order service.
+
+endpoints:
+  - method: POST
+    path: /orders
+    description: >
+      Create an order for the authenticated customer. Returns 201 with the order,
+      422 when a line has quantity < 1 or an unknown SKU, 401 without a bearer token.
+    request_schema:
+      type: object
+      required: [lines]
+      properties:
+        coupon_code: { type: string }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku: { type: string }
+              quantity: { type: integer, minimum: 1 }
+    response_schema:
+      type: object
+      required: [id, status, total]
+      properties:
+        id: { type: string }
+        status: { enum: [pending, paid, cancelled] }
+        total: { type: number }
+
+  - method: POST
+    path: /orders/{order_id}/refunds
+    description: >
+      Refund part or all of a paid order. The amount must be > 0 and not exceed the
+      amount still refundable; otherwise 422. Refunding an unpaid order returns 409.
+    request_schema:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: number, exclusiveMinimum: 0 }
+        reason: { type: string }

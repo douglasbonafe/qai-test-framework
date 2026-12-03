@@ -1,115 +1,48 @@
-"""
-Root conftest.py — session-scoped fixtures shared across all tests.
-
-Fixtures follow SOLID principles:
-- Each fixture has a single responsibility
-- Clients are injected via parameters (DIP)
-- Extending: add fixtures here or in subpackage conftest.py files
-"""
-
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from typing import Any
+from datetime import UTC, datetime, timedelta
 
 import pytest
-import pytest_asyncio
 
-from qai_framework.api.client import HTTPAPIClient
-from qai_framework.api.graphql_client import GraphQLClient
 from qai_framework.core.config import Settings
+from qai_framework.core.models import TestOutcome, TestRunRecord
+
+START = datetime(2026, 11, 2, 2, 0, tzinfo=UTC)
+_CODES = {
+    "P": TestOutcome.PASSED,
+    "F": TestOutcome.FAILED,
+    "E": TestOutcome.ERROR,
+    "S": TestOutcome.SKIPPED,
+}
 
 
-# ---------------------------------------------------------------------------
-# Settings fixture
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture(scope="session")
-def qai_settings() -> Settings:
-    """Return the framework Settings instance for the test session."""
-    return Settings()
-
-
-# ---------------------------------------------------------------------------
-# HTTP client fixtures
-# ---------------------------------------------------------------------------
-
-
-@pytest_asyncio.fixture(scope="session")
-async def http_client() -> AsyncGenerator[HTTPAPIClient, None]:
-    """
-    Session-scoped async HTTP client.
-
-    Uses httpbin.org for example tests. Override base_url in your own
-    conftest.py or via QAI_ environment variables.
-    """
-    async with HTTPAPIClient(base_url="https://httpbin.org") as client:
-        yield client
-
-
-@pytest_asyncio.fixture(scope="function")
-async def http_client_function() -> AsyncGenerator[HTTPAPIClient, None]:
-    """Function-scoped HTTP client for tests that need isolation."""
-    async with HTTPAPIClient(base_url="https://httpbin.org") as client:
-        yield client
-
-
-# ---------------------------------------------------------------------------
-# GraphQL client fixture
-# ---------------------------------------------------------------------------
-
-
-@pytest_asyncio.fixture(scope="session")
-async def graphql_client() -> AsyncGenerator[GraphQLClient, None]:
-    """
-    Session-scoped GraphQL client.
-
-    Points to the public SpaceX GraphQL API as a demo target.
-    Override the endpoint in your own conftest.py.
-    """
-    async with GraphQLClient(endpoint="https://spacex-production.up.railway.app/") as client:
-        yield client
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def assert_status():
-    """
-    Factory fixture that returns a helper for asserting HTTP status codes.
-
-    Usage:
-        async def test_something(http_client, assert_status):
-            resp = await http_client.get("/get")
-            assert_status(resp, 200)
-    """
-
-    def _check(response: Any, expected: int) -> None:
-        assert response.status_code == expected, (
-            f"Expected status {expected}, got {response.status_code}. "
-            f"Body: {response.body}"
+def runs(
+    pattern: str,
+    name: str = "tests/test_orders.py::test_refund",
+    error: str = "AssertionError: assert 'pending' == 'refunded'",
+    commits: list[str] | None = None,
+    envs: list[str] | None = None,
+    durations: list[float] | None = None,
+) -> list[TestRunRecord]:
+    """Build a history from a pattern such as "PPFP" (P pass, F fail, E error, S skip)."""
+    out = []
+    for i, code in enumerate(pattern):
+        outcome = _CODES[code]
+        out.append(
+            TestRunRecord(
+                test_name=name,
+                outcome=outcome,
+                duration_ms=durations[i] if durations else 100.0,
+                error_message=error if outcome in (TestOutcome.FAILED, TestOutcome.ERROR) else None,
+                timestamp=START + timedelta(hours=i),
+                commit=commits[i] if commits else None,
+                environment=envs[i] if envs else None,
+            )
         )
-
-    return _check
+    return out
 
 
 @pytest.fixture
-def assert_graphql_success():
-    """
-    Factory fixture that asserts a GraphQL response has no errors.
-
-    Usage:
-        async def test_query(graphql_client, assert_graphql_success):
-            resp = await graphql_client.query("{ __typename }")
-            assert_graphql_success(resp)
-    """
-
-    def _check(response: Any) -> None:
-        assert not response.has_errors, f"GraphQL errors: {response.errors}"
-        assert response.data is not None, "GraphQL response has no data"
-
-    return _check
+def settings() -> Settings:
+    """Settings that ignore any .env file and do not sleep between retries."""
+    return Settings(_env_file=None, default_retries=2, default_retry_delay=0.0)  # type: ignore[call-arg]
